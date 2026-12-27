@@ -1,57 +1,113 @@
 # 📊 GRaph Adaptive horseshoe for Compositional REgression (GRACE)
 
-This repository provides the implementation for the **Graph-Adaptive Horseshoe** model, a Bayesian variable selection method tailored for **high-dimensional compositional data** such as microbiome relative abundances.
+R code for **GRACE**, a Bayesian regression method for **high-dimensional compositional predictors** such as microbiome relative abundances, and a small simulation that shows what it does.
 
 ## 🔍 Overview
 
-This method extends traditional log-contrast regression by:
+GRACE is a log-contrast regression that
 
-- Enforcing the **sum-to-zero constraint** through a novel parameterization;
-- Learning the **feature similarity graph** directly from data, rather than relying on fixed structures like phylogenetic trees;
-- Applying a **graph-adaptive horseshoe prior** for **sparse and smooth shrinkage**;
-- Using a custom **Gibbs sampler with elliptical slice sampling** for scalable inference.
+- keeps the **sum-to-zero constraint** of the coefficients through a linear reparameterization;
+- shrinks the coefficients with a **graph-structured global-local prior**: taxa that are linked in the graph tend to be kept or dropped together;
+- treats the **supplied graph as a starting point**: every edge weight is random, its prior is centred on the supplied graph, and the edge prior says how far that graph is trusted;
+- is fitted with a **Gibbs sampler with elliptical slice sampling** (in C++).
 
-The model improves prediction and feature selection by identifying **outcome-relevant clusters** of covariates. We validate the method through simulations and apply it to a real oral microbiome dataset to uncover associations with **insulin resistance**.
+The same model can be fitted **without a graph**. So one can ask what a supplied graph is worth. It helps when it overlaps with the relationships between the predictors and the outcome. When it does not, it is of little or no use and can make the selection of taxa worse.
 
 ## 📂 Contents
 
-- `code/` – Core R implementation
-- `data/` – Simulated and example microbiome datasets
-- `scripts/` – Analysis and plotting scripts
-- `results/` – Output from simulation and real data analysis
+- `Code/GRACE/`: the R package (sampler, edge priors, simulated data, metrics, help pages, tests)
+- `Code/Run-Sampler-Prediction-Results.R`: prediction, estimation and selection of taxa with four choices of the graph
+- `Code/Run-Sampler-Graph-Results.R`: recovery of the outcome-relevant modules
+- `Results/`: tables and figures that the two scripts have written
 
-## 🧪 Data Simulation
+## 🛠️ Installation
 
-- **`Simulate_Pure_Communities.R`**  
-  Simulates data from a regression model where the **true coefficients form two distinct clusters**:
-  - One group of features with **positive effects**,
-  - Another group with **negative effects**.
+R 4.1 or later and a C++ compiler are needed (Windows: Rtools; Mac: the Xcode command line tools and the GNU Fortran compiler from <https://mac.r-project.org/tools/>).
 
-This setup is designed to test the model’s ability to recover outcome-relevant clusters and validate the accuracy of graph-based shrinkage and feature selection.
+```r
+install.packages(c("Rcpp", "RcppArmadillo", "igraph", "gtools", "PRROC"))
+install.packages("Code/GRACE", repos = NULL, type = "source")     # from the main folder of this repository
+```
 
-## 🧾 Code Files
+or directly from GitHub:
 
-- **`Functions_Graph_Horseshoe.R`**  
-  Contains all functions required to execute the **compositional variable-selection algorithm** in the **absence of prior knowledge**. This version **learns the graph of coefficient scales from the data**, adapting to unknown relationships between predictors and their effects on the outcome.
+```r
+remotes::install_github("satabdisaha1288/GRACE", subdir = "Code/GRACE")
+```
 
-- **`Graph-Horseshoe-Informed-Priors.R`**  
-  Contains the corresponding functions for the **informed version** of the compositional variable-selection algorithm. This version assumes **prior knowledge of the relationships among predictors** (e.g., from phylogeny or co-abundance) and **centers the prior distribution of edge weights** on those known relationships while still allowing data-adaptive refinement.
+## 🧪 Data simulation
 
-## 📜 Analysis Scripts
+`simulate_grace()` makes one data set. The scripts use the simplest setting of the paper: **100 taxa, no zero inflation, signal-to-noise ratio 5**, 200 training and 200 test samples. Twelve taxa affect the outcome. They form two modules:
 
-- **`Run-Sampler-Graph-Results.R`**  
-  Generates the **inferred graph structure** from the fitted model. If a ground-truth graph is available, the script also computes the **Adjusted Rand Index (ARI)** to assess clustering accuracy. Additionally, it includes evaluation metrics such as:
-  - Number of **false positives** and **false negatives** (edges),
-  - **AUROC**, **AUPR**, **F1 score**, and **Matthews Correlation Coefficient (MCC)**.
+- taxa 18 to 23 with **positive** coefficients,
+- taxa 40 to 45 with **negative** coefficients.
 
-- **`Run-Sampler-Prediction-Results.R`**  
-  Computes **prediction metrics** based on the fitted model:
-  - **Root Mean Squared Error (RMSE)** on a test set,
-  - **L2 loss** between the true and estimated regression coefficients,
-  - Number of **false positives** and **false negatives** in coefficient selection.
+The same data are analysed with different supplied graphs:
 
-These scripts are intended for post-processing MCMC outputs and evaluating model performance under both simulated and real data settings.
+| Graph | What it is |
+|---|---|
+| `high` | 5 of the 6 members of each module are right |
+| `hub` | the true graph, distorted around nodes with many edges |
+| `low` | 1 of the 6 members of each module is right |
+| `none` | GRACE without a graph |
 
+The scripts use the seeds of the paper, so these are the data sets of its first replicates.
+
+## 📜 Run the example
+
+From the main folder of the repository. The numbers are the replicates and the fits that run side by side (more than one at a time needs Mac or Linux).
+
+```
+Rscript Code/Run-Sampler-Prediction-Results.R 3 2
+Rscript Code/Run-Sampler-Graph-Results.R 1 2
+```
+
+On two cores they took 12 and 7 minutes. One fit with 100 taxa takes 2 to 4 minutes, and a few seconds without a graph.
+
+**1. Prediction, estimation and selection** (strong edge prior; means over 3 replicates)
+
+| Graph | Prediction error | Estimation error | MCC of selection |
+|---|---|---|---|
+| High overlap | 2.08 | 0.66 | 0.99 |
+| Hub | 2.09 | 0.70 | 0.99 |
+| Low overlap | 2.15 | 0.86 | 0.94 |
+| No graph | 2.14 | 0.85 | 0.94 |
+
+![Prediction error, estimation error and MCC of selection for four choices of the graph](Results/prediction_results.png)
+
+Points are replicates, joined by a line, and black bars are means. Three replicates show the pattern only; the paper uses 30.
+
+**2. Recovery of the two modules** (weak edge prior; replicate 1; MCC at the best cutoff)
+
+| Graph | Supplied graph alone | Learned graph |
+|---|---|---|
+| High overlap | 0.66 | 0.86 |
+| Hub | 0.52 | 0.82 |
+| Low overlap | 0.00 | 0.61 |
+
+![Supplied and learned graphs for the three supplied graphs](Results/graph_results.png)
+
+Top: edge weights of the supplied graph, divided by the largest one. Bottom: posterior probability that an edge is present and joins two relevant taxa. The boxes are the two true modules. Links between the two modules also get a high probability when the supplied graph is wrong: the outcome teaches mainly which taxa are relevant, and less how they are grouped.
+
+## 🧾 Your own data
+
+```r
+library(GRACE)
+# X: samples x taxa, log relative abundances (no zeros); y: outcome; W: taxa x taxa, non-negative similarities
+fit <- grace(X, y, W, prior = "strong", edge_blocks = 20, interweave = TRUE, slow_modes = 60, cores = 2)
+summary(fit)                              # coefficients, intervals, selected taxa, R-hat
+which(fit$selected)                       # selected taxa
+predict(fit, X_new)
+pip_matrix(fit, type = "relevant")        # learned graph
+
+fit0 <- grace(X, y, W, prior = "none")    # the same model without a graph
+```
+
+- `prior` says how far the supplied graph is trusted: `"strong"` most, `"moderate"` less, `"weak"` least; see `?edge_prior` for all choices. With `"strong"` the graph must be connected; `connect_graph()` can join its parts.
+- Covariates go into `Z`. Counts with zeros can be turned into log abundances with `calibrate_counts()`.
+- A taxon is selected when it is shrunk by less than half and the posterior probability that its coefficient has the other sign is at most 0.10.
+- `cores = 2` runs the two chains side by side (Mac and Linux).
+- Check `print(fit)`: R-hat should be below 1.1. If it is not, use longer chains (`n_iter`, `burn`).
 
 ## 📖 Citation
 
@@ -60,10 +116,4 @@ If you use this code, please cite:
 
 ## 📬 Contact
 
-For questions or collaborations, reach out to [Satabdi Saha](mailto:ssaha1@mdanderson.org) 
-
-
-
-
-
-
+For questions or collaborations, reach out to [Satabdi Saha](mailto:ssaha1@mdanderson.org)
