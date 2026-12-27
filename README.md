@@ -1,6 +1,6 @@
 # 📊 GRaph Adaptive horseshoe for Compositional REgression (GRACE)
 
-R code for **GRACE**, a Bayesian regression method for **high-dimensional compositional predictors** such as microbiome relative abundances, and a small simulation that shows what it does.
+R code for **GRACE**, a Bayesian regression method for **high-dimensional compositional predictors** with an example in microbiome studies.
 
 ## 🔍 Overview
 
@@ -11,8 +11,7 @@ GRACE is a log-contrast regression that
 - treats the **supplied graph as a starting point**: every edge weight is random, its prior is centred on the supplied graph, and the edge prior says how far that graph is trusted;
 - is fitted with a **Gibbs sampler with elliptical slice sampling** (in C++).
 
-The same model can be fitted **without a graph**. So one can ask what a supplied graph is worth. It helps when it overlaps with the relationships between the predictors and the outcome. When it does not, it is of little or no use and can make the selection of taxa worse.
-
+The same model can be fitted **without a graph**. So one can ask what a supplied graph is worth. The supplied auxiliary graph helps when it overlaps with the relationships between the predictors and the outcome.
 ## 📂 Contents
 
 - `Code/GRACE/`: the R package (sampler, edge priors, simulated data, metrics, help pages, tests)
@@ -116,4 +115,4 @@ If you use this code, please cite:
 
 ## 📬 Contact
 
-For questions or collaborations, reach out to [Satabdi Saha](mailto:ssaha1@mdanderson.org)
+For questions or collaborations, reach out to [Satabdi Saha](mailto:ssaha27@buffalo.edu)
