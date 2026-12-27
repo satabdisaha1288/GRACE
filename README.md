@@ -111,6 +111,16 @@ fit0 <- grace(X, y, W, prior = "none")    # the same model without a graph
 ## 📖 Citation
 
 If you use this code, please cite:
+Saha, S. and Peterson, C. B. (2026). Graph-Adaptive Horseshoe for Compositional Regression. [arXiv:2608.17858](https://arxiv.org/abs/2608.17858).
+
+```bibtex
+@article{saha2026graph,
+  title={Graph-Adaptive Horseshoe for Compositional Regression},
+  author={Saha, Satabdi and Peterson, Christine B},
+  journal={arXiv preprint arXiv:2608.17858},
+  year={2026}
+}
+```
 
 
 ## 📬 Contact
