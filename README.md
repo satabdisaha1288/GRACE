@@ -67,14 +67,14 @@ On two cores they took 12 and 7 minutes. One fit with 100 taxa takes 2 to 4 minu
 
 | Graph | Prediction error | Estimation error | MCC of selection |
 |---|---|---|---|
-| High overlap | 2.08 | 0.66 | 0.99 |
-| Hub | 2.09 | 0.70 | 0.99 |
-| Low overlap | 2.15 | 0.86 | 0.94 |
-| No graph | 2.14 | 0.85 | 0.94 |
+| High overlap | 2.08 | 0.66 | 0.985 |
+| Hub | 2.09 | 0.70 | 0.985 |
+| Low overlap | 2.15 | 0.86 | 0.942 |
+| No graph | 2.14 | 0.85 | 0.943 |
 
 ![Prediction error, estimation error and MCC of selection for four choices of the graph](Results/prediction_results.png)
 
-Points are replicates, joined by a line, and black bars are means. Three replicates show the pattern only; the paper uses 30.
+Each grey point is one replicate, and a grey line joins the fits to the same data. The black bars are the means over the 3 replicates, which are the numbers in the table. Three replicates show the pattern only; the paper uses 30.
 
 **2. Recovery of the two modules** (weak edge prior; replicate 1; MCC at the best cutoff)
 
@@ -111,6 +111,7 @@ fit0 <- grace(X, y, W, prior = "none")    # the same model without a graph
 ## 📖 Citation
 
 If you use this code, please cite:
+
 Saha, S. and Peterson, C. B. (2026). Graph-Adaptive Horseshoe for Compositional Regression. [arXiv:2608.17858](https://arxiv.org/abs/2608.17858).
 
 ```bibtex

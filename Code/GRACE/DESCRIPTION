@@ -1,7 +1,7 @@
 Package: GRACE
 Title: Graph-Structured Shrinkage for Compositional Regression
 Version: 0.3.0
-Authors@R: person("Satabdi", "Saha", email = "ssaha1@mdanderson.org", role = c("aut", "cre"))
+Authors@R: person("Satabdi", "Saha", email = "ssaha27@buffalo.edu", role = c("aut", "cre"))
 Description: Bayesian log-contrast regression with a horseshoe-type global-local
     prior whose log local scales follow an intrinsic conditional autoregressive
     model on a learned feature graph. Edge weights have scaled Beta2 priors and are

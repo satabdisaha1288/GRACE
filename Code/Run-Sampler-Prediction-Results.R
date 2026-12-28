@@ -64,18 +64,26 @@ print(means, digits = 3, row.names = FALSE)
 if (max(results$largest_rhat) > 1.1) cat("Some fits have an R-hat above 1.1: use longer chains for them.\n")
 
 # ---- figure: every replicate (points, joined within a replicate) and the mean (black bar) ---------
-png(file.path("Results", "prediction_results.png"), width = 7.2, height = 2.9, units = "in", res = 300)
-par(mfrow = c(1, 3), mar = c(3.6, 4, 2, 0.6), mgp = c(2.5, 0.7, 0), las = 1, bty = "l", cex.axis = 0.95, cex.lab = 1.1)
+png(file.path("Results", "prediction_results.png"), width = 7.2, height = 3.5, units = "in", res = 300)
+par(mfrow = c(1, 3), oma = c(2, 0, 0, 0), mar = c(5, 4, 2, 0.6), mgp = c(2.5, 0.7, 0), las = 1, bty = "l", cex.axis = 0.95, cex.lab = 1.1)
 for (v in names(measures)) {
   M <- tapply(results[[v]], list(results$replicate, results$graph), mean)[, graphs, drop = FALSE]
   r <- range(M); r <- r + c(-1, 1) * max(0.08 * diff(r), 0.01)
   plot(NA, xlim = c(0.5, 4.5), ylim = r, xaxt = "n", xlab = "", ylab = measures[[v]])
   axis(1, 1:4, labels[graphs], tick = FALSE, line = 0.7)
+  digits <- if (v == "selection_mcc") "%.3f" else "%.2f"
+  axis(1, 1:4, sprintf(digits, colMeans(M)), tick = FALSE, line = 2.4, font = 2)      # the means, as in the table of the README
+  mtext("Mean", side = 1, line = 3.1, at = 0.45, adj = 1, cex = 0.63, font = 2)
   shift <- if (nrow(M) > 1) seq(-0.12, 0.12, length.out = nrow(M)) else 0      # a small shift, so that equal values stay visible
   for (i in seq_len(nrow(M))) lines(1:4 + shift[i], M[i, ], col = "grey75")
   points(rep(1:4, each = nrow(M)) + shift, M, pch = 21, bg = "grey60", col = "grey30", cex = 1.1)
   segments(1:4 - 0.3, colMeans(M), 1:4 + 0.3, colMeans(M), lwd = 3)
   mtext(if (v == "selection_mcc") "higher is better" else "lower is better", side = 3, adj = 0, line = 0.4, cex = 0.7, col = "grey30")
 }
+par(fig = c(0, 1, 0, 1), oma = rep(0, 4), mar = rep(0, 4), new = TRUE)      # one legend below the three panels
+plot.new()
+legend("bottomleft", "One replicate (the line joins fits to the same data)", bty = "n", cex = 1.1, inset = c(0.09, 0.01),
+       seg.len = 2.2, lty = 1, col = "grey60", pch = 21, pt.bg = "grey60")
+legend("bottomright", "Mean of the replicates", bty = "n", cex = 1.1, inset = c(0.09, 0.01), seg.len = 2.2, lty = 1, lwd = 3)
 invisible(dev.off())
 cat("Written: Results/prediction_results.csv and Results/prediction_results.png\n")
